@@ -1,10 +1,10 @@
 #ifndef ARAZU_CORE_OBJECT_OBJECT_H
 #define ARAZU_CORE_OBJECT_OBJECT_H
 
-#include "arazu/types.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
+
 
 #include <arazu/result.h>
 #include <arazu/context.h>
@@ -26,11 +26,26 @@ typedef struct Arazu_Object_Operations
 {
     void (*destroy)(Arazu_Object* object);
 
+
     /** Initialize specific section data in sections array */
     Arazu_Result (*initializeSection)(Arazu_Object* object, const Arazu_Object_Section* section, Arazu_Size index);
 
+    /** Cleanup section in sections array */
+    Arazu_Result (*cleanupSection)(Arazu_Object* object, Arazu_Object_Section* section, Arazu_Size index);
+
+
     /** Initialize specific symbol data in symbols array */
     Arazu_Result (*initializeSymbol)(Arazu_Object* object, const Arazu_Object_Symbol* symbol, Arazu_Size index);
+
+    /** Cleanup symbol in symbols array */
+    Arazu_Result (*cleanupSymbol)(Arazu_Object* object, Arazu_Object_Symbol* symbol, Arazu_Size index);
+
+
+    /** Initialize specific relocation data in relocations array*/
+    Arazu_Result (*initializeRelocation)(Arazu_Object* object, const Arazu_Object_Relocation* relocation, Arazu_Size index);
+
+    /** Cleanup relocation in relocations array */
+    Arazu_Result (*cleanupRelocation)(Arazu_Object* object, Arazu_Object_Relocation* relocation, Arazu_Size index);
 } Arazu_Object_Operations;
 
 
@@ -48,6 +63,10 @@ struct Arazu_Object
     Arazu_Size symbolCount;
     Arazu_Size symbolSize; // Size of symbol in array
     void* symbols; // Array of struct with Arazu_Object_Symbol as first element
+
+    Arazu_Size relocationCount;
+    Arazu_Size relocationSize; // Size of relocation in array
+    void* relocations; // Array of struct with Arazu_Object_Relocation as first element
 
     Arazu_Architecture architecture;
 };
