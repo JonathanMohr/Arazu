@@ -1,4 +1,4 @@
-from build.defs import BuildContext, BuildMode
+from defs import BuildContext, BuildMode
 
 from typing import Callable, TypeAlias
 from pathlib import Path

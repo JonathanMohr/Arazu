@@ -1,9 +1,9 @@
 from enum import Enum
 from dataclasses import dataclass
 
-from build.buildlogger import BuildLogger
-from build.cache import BuildCache
-from build.compileCommands import CompileCommands
+from buildlogger import BuildLogger
+from cache import BuildCache
+from compileCommands import CompileCommands
 
 class OS(Enum):
     Windows = "Windows"

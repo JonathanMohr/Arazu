@@ -1,4 +1,4 @@
-from build.defs import OS, ARCH
+from defs import OS, ARCH
 
 from pathlib import Path
 import shutil

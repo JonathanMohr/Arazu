@@ -1,12 +1,12 @@
-from build.defs import OS, ARCH, OPTIMIZATION, PORTABILITY, LINKING, HOST, BuildContext, BuildMode
+from defs import OS, ARCH, OPTIMIZATION, PORTABILITY, LINKING, HOST, BuildContext, BuildMode
 
-from build.toolchain.toolchain import Toolchain
-from build.toolchain.get import Get_LLVM_Toolchain
+from toolchain.toolchain import Toolchain
+from toolchain.get import Get_LLVM_Toolchain
 
-from build.compileCommands import CompileCommands
-import build.cache as cacheModule
-import build.buildlogger as buildlogger
-import build.archive as archiveModule
+from compileCommands import CompileCommands
+import cache as cacheModule
+import buildlogger as buildlogger
+import archive as archiveModule
 
 from pathlib import Path
 import sys
@@ -252,7 +252,7 @@ def main() -> bool:
 
     project_dir = Path(".")
     include_dir = project_dir / "include"
-    # libs_dir = project_dir / "libs"
+    libs_dir = project_dir / "libs"
     tools_dir = project_dir / "tools"
 
 
@@ -339,6 +339,18 @@ def main() -> bool:
 
         toolchain.Add_Include_Directory(version_include)
 
+
+        # libs
+        libs_build_dir = build_dir / "libs"
+
+        ## core
+        libcore_toolchain = toolchain.Copy()
+        libcore_toolchain.Add_Include_Directory(include_dir)
+        libcore_toolchain.Add_Include_Directory(libs_dir / "core")
+
+        libcore = Build_Static_Library(logger, libcore_toolchain, buildMode, libs_dir / "core", libs_build_dir / "core", "core", True)
+
+
         # tools
         tools_build_dir = build_dir / "tools"
 
@@ -350,7 +362,7 @@ def main() -> bool:
         arasm_build_mode = copy.deepcopy(buildMode)
         arasm_build_mode.host = HOST.HOSTED
 
-        arasm = Build_Executable(logger, arasm_toolchain, arasm_build_mode, [], tools_dir / "arasm", tools_build_dir / "arasm", "arasm")
+        arasm = Build_Executable(logger, arasm_toolchain, arasm_build_mode, [libcore], tools_dir / "arasm", tools_build_dir / "arasm", "arasm")
 
 
         # dist

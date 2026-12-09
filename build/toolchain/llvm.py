@@ -1,7 +1,7 @@
-import build.toolchain.toolchain as toolchain
-import build.cache as cache
-import build.compileCommands as compileCommands
-from build.defs import BuildMode, ARCH, OS, OPTIMIZATION, PORTABILITY, LINKING, HOST
+import toolchain.toolchain as toolchain
+import cache as cache
+import compileCommands as compileCommands
+from defs import BuildMode, ARCH, OS, OPTIMIZATION, PORTABILITY, LINKING, HOST
 
 from typing import assert_never
 from pathlib import Path

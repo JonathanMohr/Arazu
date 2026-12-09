@@ -1,6 +1,6 @@
-from build.defs import BuildContext
-from build.toolchain.toolchain import Toolchain
-import build.toolchain.llvm as llvm
+from defs import BuildContext
+from toolchain.toolchain import Toolchain
+import toolchain.llvm as llvm
 
 def Get_LLVM_Toolchain(context: BuildContext) -> Toolchain:
     toolchain = Toolchain(
