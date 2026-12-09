@@ -5,8 +5,8 @@
 extern "C" {
 #endif
 
-#include <arazu/core/types.h>
-#include <arazu/core/object/object.h>
+#include <arazu/types.h>
+#include <arazu/object/object.h>
 
 typedef struct Arazu_ELF_FileWriter
 {

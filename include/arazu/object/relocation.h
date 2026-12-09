@@ -18,6 +18,7 @@ typedef struct Arazu_Object_Relocation
 {
     Arazu_Value addend;
     Arazu_Size offsetInSection;
+    Arazu_Size relocationSectionIndex; // sectionIndex where to relocate
 
     Arazu_Size symbolIndex; // or sectionIndex if isSection
 
