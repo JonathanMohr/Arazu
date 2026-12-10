@@ -100,6 +100,21 @@ extern "C" {
 #endif
 
 
+#if defined(ARAZU_DETAIL_CLANG) || defined(ARAZU_DETAIL_GCC)
+#   if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#      define ARAZU_DETAIL_LITTLE_ENDIAN
+#   elif defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#      define ARAZU_DETAIL_BIG_ENDIAN
+#   else
+#      error "Cannot get endianness"
+#   endif
+#elif defined(ARAZU_DETAIL_MSVC)
+#   define ARAZU_DETAIL_LITTLE_ENDIAN
+#else
+#   error "Cannot get endianness"
+#endif
+
+
 #define ARAZU_INTERNAL_CONCAT_(a, b) a##b
 #define ARAZU_INTERNAL_CONCAT(a, b) ARAZU_INTERNAL_CONCAT_(a, b)
 

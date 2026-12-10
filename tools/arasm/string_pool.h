@@ -8,7 +8,7 @@
 #define SP__DEFAULT_CAPACITY     64u
 #define SP__LOAD_FACTOR_NUM       3u   /* max load = 3/4 */
 #define SP__LOAD_FACTOR_DEN       4u
-#define SP__ARENA_INITIAL_BYTES  (16u * 1024u)
+#define SP__ARENA_INITIAL_BYTES  ((Arazu_Size)(16u * 1024u))
 
 typedef struct
 {

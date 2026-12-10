@@ -5,11 +5,14 @@
 extern "C" {
 #endif
 
-#include "types.h"
+
+#include <arazu/types.h>
+
 
 typedef Arazu_u32 Arazu_Result;
 #define ARAZU_SUCCESS        ((Arazu_Result)0)
 #define ARAZU_ERROR_INTERNAL ((Arazu_Result)1)
+
 
 #ifdef __cplusplus
 }

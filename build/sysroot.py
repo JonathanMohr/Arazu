@@ -1,4 +1,4 @@
-from defs import OS, ARCH
+from defs import OS, Architecture, Target
 
 from pathlib import Path
 import argparse
@@ -9,24 +9,10 @@ import hashlib
 import tarfile
 import posixpath
 import sys
-import platform
 import os as os_module
 
-SYSROOT_PATH = Path("sysroots")
+SYSROOT_PATH = Path(".sysroots")
 TMP_PATH = Path(".tmp")
-
-def getSysrootPath(os: OS, arch: ARCH):
-    match os:
-        case OS.Windows: target_os_str = "windows"
-        case OS.macOS: target_os_str = "macos"
-        case OS.Linux: target_os_str = "linux"
-
-    match arch:
-        case ARCH.x86_64: target_arch_str = "x86_64"
-        case ARCH.arm64: target_arch_str = "arm64"
-
-    return SYSROOT_PATH / target_os_str / target_arch_str
-
 
 def norm_name(name: str) -> str:
     n = posixpath.normpath(name.replace("\\", "/")).lstrip("/")
@@ -83,12 +69,12 @@ def materialize_links(dest: Path, links: dict[str, str]):
             else:
                 shutil.copy2(real_path, link_path)
 
-def installGlibcLinuxSysroot(logger: logging.Logger, dest: Path, arch: ARCH):
-    logger.info("Installing GLibc linux sysroot")
+def installGlibcLinuxSysroot(logger: logging.Logger, dest: Path, arch: Architecture):
+    logger.info("Installing glibc linux sysroot")
 
     SHA256 = {
-        ARCH.x86_64: "52d61d4446ffebfaa3dda2cd02da4ab4876ff237853f46d273e7f9b666652e1d",
-        ARCH.arm64:  "c7176a4c7aacbf46bda58a029f39f79a68008d3dee6518f154dcf5161a5486d8",
+        Architecture.x86_64: "52d61d4446ffebfaa3dda2cd02da4ab4876ff237853f46d273e7f9b666652e1d",
+        Architecture.arm64:  "c7176a4c7aacbf46bda58a029f39f79a68008d3dee6518f154dcf5161a5486d8",
     }
 
     sha256 = SHA256[arch]
@@ -153,42 +139,40 @@ def installGlibcLinuxSysroot(logger: logging.Logger, dest: Path, arch: ARCH):
         raise e
 
 
-def installSysroot(logger: logging.Logger, os: OS, arch: ARCH) -> Path:
-    sysroot_path = getSysrootPath(os, arch)
+def getSysroot(logger: logging.Logger, target: Target) -> Path:
+    sysroot_path = SYSROOT_PATH / target.pathName
 
     # TODO: Caching
 
-    match os:
-        case OS.Linux: installGlibcLinuxSysroot(logger, sysroot_path, arch)
+    match target.os:
+        case OS.Linux: installGlibcLinuxSysroot(logger, sysroot_path, target.architecture)
 
         case _:
             raise RuntimeError("Invalid OS")
 
+    if TMP_PATH.exists():
+        shutil.rmtree(TMP_PATH)
+
     return sysroot_path
+
+
+def parse_target(s: str) -> Target:
+    try:
+        return Target.from_string(s)
+    except ValueError:
+        valid = ", ".join(str(t) for t in Target)
+        raise argparse.ArgumentTypeError(f"invalid target {s!r} (choose from {valid})")
 
 if __name__ == "__main__":
     argparser = argparse.ArgumentParser()
 
     argparser.add_argument(
-        "--os",
-        dest="os",
-        type=str,
-        choices=[
-            "windows", "macos", "linux"
-        ],
+        "-t", "--target",
+        dest="target",
+        type=parse_target,
+        choices=list(Target),
         default=None,
-        help="Set target os"
-    )
-    argparser.add_argument(
-        "--arch",
-        dest="arch",
-        type=str,
-        choices=[
-            "x86-64", "x86_64", "x86",
-            "arm64", "arm"
-        ],
-        default=None,
-        help="Set target arch"
+        help="Set target"
     )
 
     args = argparser.parse_args()
@@ -202,42 +186,12 @@ if __name__ == "__main__":
     console_handler.setFormatter(console_formatter)
     logger.addHandler(console_handler)
 
-    match args.os:
-        case "windows": target_os = OS.Windows
-        case "macos": target_os = OS.macOS
-        case "linux": target_os = OS.Linux
-
-        case None | _:
-            if args.os is not None:
-                logger.warning("Invalid OS")
-            
-            os_uname = platform.system().lower()
-            if (os_uname == "windows"): target_os = OS.Windows
-            elif (os_uname == "darwin"): target_os = OS.macOS
-            elif (os_uname == "linux"): target_os = OS.Linux
-            else:
-                logger.error("Invalid OS")
-                sys.exit(1)
-
-    match args.arch:
-        case "x86-64" | "x86_64" | "x86":
-            target_arch = ARCH.x86_64
-        case "arm64" | "arm":
-            target_arch = ARCH.arm64
-
-        case None | _:
-            if args.arch is not None:
-                logger.warning("Invalid arch")
-            
-            cpu_arch = platform.machine().lower()
-            if (cpu_arch in ["x86_64", "amd64"]): target_arch = ARCH.x86_64
-            elif (cpu_arch in ["arm64", "aarch64"]): target_arch = ARCH.arm64
-            else:
-                logger.error("Invalid arch")
-                sys.exit(1)
+    target: Target | None = args.target
+    if target is None:
+        target = Target.Host()
 
     try:
-        installSysroot(logger, target_os, target_arch)
+        _ = getSysroot(logger, target)
 
     except Exception as e:
         logger.error(e)

@@ -1,9 +1,9 @@
 /.build/
+/.sysroots/
 /.tmp/
 
 /dist/
 /logs/
-/sysroots/
 
 /compile_commands.json
 

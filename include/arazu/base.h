@@ -1,12 +1,14 @@
 #ifndef ARAZU_BASE_H
 #define ARAZU_BASE_H
 
+
+#include <arazu/detail.h>
+#include <arazu/types.h>
+
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-
-#include "types.h"
 
 
 #ifdef ARAZU_BASE_HEADER

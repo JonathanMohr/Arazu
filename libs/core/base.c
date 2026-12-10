@@ -1,5 +1,6 @@
 #include <arazu/types.h>
 
+
 /* NOLINTNEXTLINE(misc-use-internal-linkage) */
 ARAZU_DETAIL_WEAK_FUNCTION(void*, memcpy, (void* s1, const void* s2, Arazu_Support_size_t n),
 {

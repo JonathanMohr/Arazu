@@ -4,6 +4,7 @@ Checks: >
   misc-*,
   -bugprone-easily-swappable-parameters,
   -bugprone-narrowing-conversions,
+  -performance-no-int-to-ptr,
   -misc-confusable-identifiers,
   -misc-no-recursion,
   -misc-non-private-member-variables-in-classes,

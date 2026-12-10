@@ -4,6 +4,68 @@
 #include "allocator.h"
 #include "string_pool.h"
 
+#include <arazu/context.h>
+#include <arazu/types.h>
+#include <arazu/file/file.h>
+#include <arazu/object/object.h>
+#include <arazu/elf/elf.h>
+
+#include <arazu/native/io.h>
+
+
+int main(int argc, const char* argv[])
+{
+    (void)argc;
+    (void)argv;
+
+    const char* filename = "test_arasm.o";
+
+    Arazu_Allocator allocator = make_allocator();
+    Arazu_StringPool stringPool = make_string_pool(0);
+
+    if (!stringPool.userdata)
+    {
+        fputs("Failed to create string pool\n", stderr);
+        return 1;
+    }
+
+    Arazu_Context context = {
+        allocator,
+        stringPool
+    };
+
+    Arazu_Object object;
+    if (Arazu_Object_ELF_Interface.createObject(&object, &context, ARAZU_ARCHITECTURE_X86) != ARAZU_SUCCESS)
+    {
+        fputs("Failed to create object\n", stderr);
+        return 1;
+    }
+
+    // TODO: ...
+
+    Arazu_File_Device file;
+    if (Arazu_Native_File_Open(filename, "wb", &file) != ARAZU_SUCCESS)
+    {
+        fprintf(stderr, "Failed to open file: %s\n", filename);
+        object.operations->destroy(&object);
+        return 1;
+    }
+
+    if (object.operations->writeToFile(&object, &file) != ARAZU_SUCCESS)
+    {
+        fputs("Failed to write object to file\n", stderr);
+        (void)file.operations->close(&file);
+        object.operations->destroy(&object);
+        return 1;
+    }
+
+    (void)file.operations->close(&file);
+    object.operations->destroy(&object);
+
+    return 0;
+}
+
+
 /*
 
 static Arazu_Bool ELFFileWriter_Write(Arazu_ELF_FileWriter* writer, const Arazu_u8* data, Arazu_Size size)
@@ -582,8 +644,3 @@ int main(int argc, const char* argv[])
 }
 
 */
-
-int main(void)
-{
-    return 0;
-}

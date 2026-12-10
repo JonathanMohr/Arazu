@@ -5,9 +5,12 @@
 extern "C" {
 #endif
 
-#include "types.h"
+
+#include <arazu/types.h>
+
 
 typedef const void* Arazu_String;
+
 
 typedef struct Arazu_StringPool
 {
@@ -27,13 +30,11 @@ typedef struct Arazu_StringPool
 
 } Arazu_StringPool;
 
+
 typedef struct Arazu_Allocator
 {
-    /** Allocates memory of a size in bytes aligned to ARAZU_FUNDAMENTAL_ALIGNMENT and returns its pointer or ARAZU_NULL on failure */
+    /** Allocates memory and returns its pointer or ARAZU_NULL on failure */
     void* (*allocate)(const struct Arazu_Allocator* allocator, Arazu_Size size);
-
-    /** Allocates memory of a size in bytes aligned to alignment and returns its pointer or ARAZU_NULL on failure */
-    void* (*allocateAligned)(const struct Arazu_Allocator* allocator, Arazu_Size size, Arazu_Size alignment);
 
     /** Frees memory which was allocated */
     void (*free)(const struct Arazu_Allocator* allocator, void* ptr);
@@ -41,15 +42,17 @@ typedef struct Arazu_Allocator
     /** Returns pointer to a memory area of newSize and takes care of the previous pointer or ARAZU_NULL on failure */
     void* (*reallocate)(const struct Arazu_Allocator* allocator, void* ptr, Arazu_Size newSize);
 
-    void* userdata;
+    void* data;
 
 } Arazu_Allocator;
+
 
 typedef struct Arazu_Context
 {
     Arazu_Allocator allocator;
     Arazu_StringPool stringPool;
 } Arazu_Context;
+
 
 #ifdef __cplusplus
 }

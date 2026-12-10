@@ -1,7 +1,7 @@
 import toolchain.toolchain as toolchain
 import cache as cache
 import compileCommands as compileCommands
-from defs import BuildMode, ARCH, OS, OPTIMIZATION, PORTABILITY, LINKING, HOST
+from defs import BuildMode, OS, Architecture, OPTIMIZATION, PORTABILITY, LINKING, HOST
 
 from typing import assert_never
 from pathlib import Path
@@ -73,7 +73,7 @@ def Get_Compile_Flags(mode: BuildMode) -> list[str]:
     if mode.lto: flags.append("-flto=full")
 
     # pic
-    if mode.pic and mode.target_os != OS.Windows: flags.append("-fPIC")
+    if mode.pic and mode.target.os != OS.Windows: flags.append("-fPIC")
 
     # hidden
     if mode.hidden: flags.append("-fvisibility=hidden")
@@ -121,19 +121,19 @@ def Get_Compile_Flags(mode: BuildMode) -> list[str]:
             ])
 
         case PORTABILITY.PORTABLE:
-            match mode.target_arch:
-                case ARCH.x86_64:
+            match mode.target.architecture:
+                case Architecture.x86_64:
                     flags.extend([
                         "-march=x86-64",
                         "-mtune=generic",
                     ])
-                case ARCH.arm64:
+                case Architecture.arm64:
                     flags.extend([
                         "-march=armv8-a",
                         "-mtune=generic",
                     ])
                 case _:
-                    assert_never(mode.target_arch)
+                    assert_never(mode.target.architecture)
 
         case _:
             assert_never(mode.portability)
@@ -141,7 +141,7 @@ def Get_Compile_Flags(mode: BuildMode) -> list[str]:
     # Linking
     match mode.linking:
         case LINKING.STATIC:
-            if mode.target_os != OS.macOS:
+            if mode.target.os != OS.macOS:
                 flags.extend([
                     "-static"
                 ])
@@ -169,8 +169,7 @@ def Get_Compile_Flags(mode: BuildMode) -> list[str]:
         flags.extend([
             "-ftrapv",
             "-fstack-protector-all",
-            "-fsanitize=address,undefined",
-            "-D_FORTIFY_SOURCE=2"
+            "-fsanitize=address,undefined"
         ])
     else:
         flags.extend([
@@ -216,6 +215,13 @@ def Get_Compile_Flags(mode: BuildMode) -> list[str]:
 def Get_Link_Flags(mode: BuildMode) -> list[str]:
     flags = ["-fuse-ld=lld"]
 
+    if mode.target.os == OS.macOS:
+        # TODO: Report this to LLVM if it is not currently
+        # This is somehow needed
+        # lld silently creates wrong code if those are not used
+        # ld actually stops and prints an error
+        flags.extend(["-Wl,-u,_memcpy", "-Wl,-u,_memmove", "-Wl,-u,_memset", "-Wl,-u,_memcmp"])
+
     # Don't leak absolute paths
     flags.append(f"-fdebug-prefix-map={mode.project_root}=project_root")
 
@@ -230,19 +236,19 @@ def Get_Link_Flags(mode: BuildMode) -> list[str]:
     Useful_Flags: list[str] = []
 
     if mode.lto:
-        if mode.target_os != OS.Windows:
+        if mode.target.os != OS.Windows:
             Useful_Flags.extend([
                 "-Wl,-O2"
             ])
 
-    if mode.target_os == OS.Windows:
+    if mode.target.os == OS.Windows:
         Useful_Flags.extend([
             "-Wl,/OPT:REF",
             "-Wl,/OPT:ICF"
         ])
-    if mode.target_os == OS.macOS:
+    if mode.target.os == OS.macOS:
         Useful_Flags.append("-Wl,-dead_strip")
-    elif mode.target_os == OS.Linux:
+    elif mode.target.os == OS.Linux:
         Useful_Flags.extend([
             "-Wl,--gc-sections",
             "-Wl,--as-needed"
@@ -254,7 +260,7 @@ def Get_Link_Flags(mode: BuildMode) -> list[str]:
                 flags.extend([
                     "-O0"
                 ])
-                if mode.target_os != OS.Windows:
+                if mode.target.os != OS.Windows:
                     flags.extend([
                         "-Wl,-O0"
                     ])
@@ -293,19 +299,19 @@ def Get_Link_Flags(mode: BuildMode) -> list[str]:
                 ])
 
             case PORTABILITY.PORTABLE:
-                match mode.target_arch:
-                    case ARCH.x86_64:
+                match mode.target.architecture:
+                    case Architecture.x86_64:
                         flags.extend([
                             "-march=x86-64",
                             "-mtune=generic",
                         ])
-                    case ARCH.arm64:
+                    case Architecture.arm64:
                         flags.extend([
                             "-march=armv8-a",
                             "-mtune=generic",
                         ])
                     case _:
-                        assert_never(mode.target_arch)
+                        assert_never(mode.target.architecture)
 
             case _:
                 assert_never(mode.portability)
@@ -313,7 +319,7 @@ def Get_Link_Flags(mode: BuildMode) -> list[str]:
     # Linking
     match mode.linking:
         case LINKING.STATIC:
-            if mode.target_os != OS.macOS:
+            if mode.target.os != OS.macOS:
                 flags.extend([
                     "-static"
                 ])
@@ -340,7 +346,7 @@ def Get_Link_Flags(mode: BuildMode) -> list[str]:
 
     # Debug information
     if mode.debuginfo:
-        if mode.target_os == OS.Windows:
+        if mode.target.os == OS.Windows:
             flags.extend([
                 "-Wl,/DEBUG"
             ])
@@ -354,18 +360,18 @@ def Get_Link_Flags(mode: BuildMode) -> list[str]:
             else:
                 flags.append("-fomit-frame-pointer")
 
-        if mode.target_os == OS.Windows:
+        if mode.target.os == OS.Windows:
             flags.extend([
                 "-Wl,/DEBUG:NONE"
             ])
 
-        elif mode.target_os == OS.macOS:
+        elif mode.target.os == OS.macOS:
             flags.extend([
                 "-Wl,-x",
                 "-Wl,-S"
             ])
 
-        elif mode.target_os == OS.Linux:
+        elif mode.target.os == OS.Linux:
             flags.extend([
                 "-Wl,--strip-all"
             ])
@@ -394,36 +400,36 @@ def Get_Link_Flags(mode: BuildMode) -> list[str]:
 
 
 def Get_Target(mode: BuildMode) -> str:
-    match mode.target_os:
+    match mode.target.os:
         case OS.Windows:
-            match mode.target_arch:
-                case ARCH.x86_64:
+            match mode.target.architecture:
+                case Architecture.x86_64:
                     return "x86_64-pc-windows-msvc"
-                case ARCH.arm64:
+                case Architecture.arm64:
                     return "aarch64-pc-windows-msvc"
                 case _:
-                    assert_never(mode.target_arch)
+                    assert_never(mode.target.architecture)
 
         case OS.macOS:
-            match mode.target_arch:
-                case ARCH.x86_64:
+            match mode.target.architecture:
+                case Architecture.x86_64:
                     return "x86_64-apple-macosx"
-                case ARCH.arm64:
+                case Architecture.arm64:
                     return "aarch64-apple-macosx"
                 case _:
-                    assert_never(mode.target_arch)
+                    assert_never(mode.target.architecture)
 
         case OS.Linux:
-            match mode.target_arch:
-                case ARCH.x86_64:
+            match mode.target.architecture:
+                case Architecture.x86_64:
                     return "x86_64-unknown-linux-gnu"
-                case ARCH.arm64:
+                case Architecture.arm64:
                     return "aarch64-unknown-linux-gnu"
                 case _:
-                    assert_never(mode.target_arch)
+                    assert_never(mode.target.architecture)
 
         case _:
-            assert_never(mode.target_os)
+            assert_never(mode.target.os)
 
 
 def Compile_C_Source(self: toolchain.Toolchain, mode: BuildMode, src: Path, src_rel: Path, out_dir: Path, doCompileCommands: bool) -> Path:
@@ -515,7 +521,7 @@ def Compile_CPP_Source(self: toolchain.Toolchain, mode: BuildMode, src: Path, sr
 def Archive_Objects(self: toolchain.Toolchain, mode: BuildMode, objects: list[Path], name: str, out_dir: Path) -> Path:
     LLVM_AR = toolchain.Require_Tool("llvm-ar")
 
-    if mode.target_os == OS.Windows:
+    if mode.target.os == OS.Windows:
         lib = out_dir / f"{name}.lib"
     else:
         lib = out_dir / f"lib{name}.a"
@@ -539,7 +545,7 @@ def Archive_Objects(self: toolchain.Toolchain, mode: BuildMode, objects: list[Pa
 def Link_Executable(self: toolchain.Toolchain, mode: BuildMode, objects: list[Path], libraries: list[Path], name: str, out_dir: Path) -> tuple[Path, Path | None]:
     CLANGXX = toolchain.Require_Tool("clang++")
     
-    if mode.target_os == OS.macOS:
+    if mode.target.os == OS.macOS:
         llvm_dsymutil = shutil.which("llvm-dsymutil")
         if llvm_dsymutil is None:
             llvm_dsymutil = shutil.which("dsymutil")
@@ -550,12 +556,12 @@ def Link_Executable(self: toolchain.Toolchain, mode: BuildMode, objects: list[Pa
         llvm_dsymutil = ""
     LLVM_DSYMUTIL = llvm_dsymutil
 
-    if mode.target_os == OS.Windows:
+    if mode.target.os == OS.Windows:
         executable = out_dir / f"{name}.exe"
     else:
         executable = out_dir / f"{name}"
 
-    match mode.target_os:
+    match mode.target.os:
         case OS.Windows:
             debug_info = executable.with_suffix(".pdb")
 
@@ -586,10 +592,10 @@ def Link_Executable(self: toolchain.Toolchain, mode: BuildMode, objects: list[Pa
 
     args.extend(flags)
 
-    if debug_info and mode.target_os == OS.Windows:
+    if debug_info and mode.target.os == OS.Windows:
         args.append(f"-Wl,/PDB:{debug_info}")
 
-    if mode.lto and mode.target_os == OS.macOS:
+    if mode.lto and mode.target.os == OS.macOS:
         args.extend([f"-Wl,-object_path_lto,{out_dir}/lto-objects"])
 
     args.extend([
@@ -614,7 +620,7 @@ def Link_Executable(self: toolchain.Toolchain, mode: BuildMode, objects: list[Pa
         subprocess.run([CLANGXX, *args], check=True)
 
         if debug_info and mode.debuginfo:
-            match mode.target_os:
+            match mode.target.os:
                 case OS.Windows:
                     pass
 
@@ -632,7 +638,7 @@ def Link_Executable(self: toolchain.Toolchain, mode: BuildMode, objects: list[Pa
 def Link_DynamicLibrary(self: toolchain.Toolchain, mode: BuildMode, objects: list[Path], libraries: list[Path], name: str, out_dir: Path, plugin: bool) -> tuple[Path, Path | None, Path | None]:
     CLANGXX = toolchain.Require_Tool("clang++")
 
-    if mode.target_os == OS.macOS:
+    if mode.target.os == OS.macOS:
         llvm_dsymutil = shutil.which("llvm-dsymutil")
         if llvm_dsymutil is None:
             llvm_dsymutil = shutil.which("dsymutil")
@@ -643,7 +649,7 @@ def Link_DynamicLibrary(self: toolchain.Toolchain, mode: BuildMode, objects: lis
         llvm_dsymutil = ""
     LLVM_DSYMUTIL = llvm_dsymutil
 
-    match mode.target_os:
+    match mode.target.os:
         case OS.Windows:
             dylib = out_dir / f"{name}.dll"
             implib = out_dir / f"{name}.lib"
@@ -678,22 +684,22 @@ def Link_DynamicLibrary(self: toolchain.Toolchain, mode: BuildMode, objects: lis
     
     flags: list[str] = Get_Link_Flags(mode)
     flags.append(f"--target={Get_Target(mode)}")
-    if mode.target_os == OS.Windows:
+    if mode.target.os == OS.Windows:
         flags.append("-Wl,/DLL")
     else:
         flags.append("-shared")
 
-    if mode.target_os == OS.Windows:
+    if mode.target.os == OS.Windows:
         flags.append(f"-Wl,/IMPLIB:{implib}")
-    elif mode.target_os == OS.macOS:
+    elif mode.target.os == OS.macOS:
         flags.append(f"-Wl,-install_name,@rpath/lib{name}.dylib")
 
     args.extend(flags)
 
-    if debug_info and mode.target_os == OS.Windows:
+    if debug_info and mode.target.os == OS.Windows:
         args.append(f"-Wl,/PDB:{debug_info}")
 
-    if mode.lto and mode.target_os == OS.macOS:
+    if mode.lto and mode.target.os == OS.macOS:
         args.extend([f"-Wl,-object_path_lto,{out_dir}/lto-objects"])
 
     args.extend([
@@ -720,7 +726,7 @@ def Link_DynamicLibrary(self: toolchain.Toolchain, mode: BuildMode, objects: lis
         subprocess.run([CLANGXX, *args], check=True)
 
         if debug_info and mode.debuginfo:
-            match mode.target_os:
+            match mode.target.os:
                 case OS.Windows:
                     pass
 

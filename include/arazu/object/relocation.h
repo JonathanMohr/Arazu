@@ -16,6 +16,9 @@ typedef Arazu_u16 Arazu_Object_Relocation_Type;
 
 typedef struct Arazu_Object_Relocation
 {
+    // Linked-list for relocation in specific context (e.g. section)
+    struct Arazu_Object_Relocation* next;
+
     Arazu_Value addend;
     Arazu_Size offsetInSection;
     Arazu_Size relocationSectionIndex; // sectionIndex where to relocate

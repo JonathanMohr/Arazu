@@ -65,7 +65,9 @@
 extern "C" {
 #endif
 
-#include "detail.h"
+
+#include <arazu/detail.h>
+
 
 #if defined(ARAZU_DETAIL_X86)
     #define ARAZU_FUNDAMENTAL_ALIGNMENT 8
@@ -175,6 +177,8 @@ typedef Arazu_u64 Arazu_uValue;
 
 /* TODO: Could be different for some targets */
 typedef Arazu_PointerSize Arazu_Support_size_t;
+
+typedef Arazu_u64 Arazu_FileSize;
 
 
 typedef Arazu_u8 Arazu_Bool;

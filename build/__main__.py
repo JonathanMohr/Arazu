@@ -1,4 +1,4 @@
-from defs import OS, ARCH, OPTIMIZATION, PORTABILITY, LINKING, HOST, BuildContext, BuildMode
+from defs import Target, OPTIMIZATION, PORTABILITY, LINKING, HOST, BuildContext, BuildMode
 
 from toolchain.toolchain import Toolchain
 from toolchain.get import Get_LLVM_Toolchain
@@ -14,7 +14,6 @@ import argparse
 import logging
 import copy
 import shutil
-import platform
 import subprocess
 
 def Build_Sources_To_Objects(logger: logging.Logger, toolchain: Toolchain, mode: BuildMode, src_dir: Path, build_dir: Path, doCompileCommands: bool) -> list[Path]:
@@ -126,30 +125,23 @@ def get_version() -> str:
     return version
 
 
+def parse_target(s: str) -> Target:
+    try:
+        return Target.from_string(s)
+    except ValueError:
+        valid = ", ".join(str(t) for t in Target)
+        raise argparse.ArgumentTypeError(f"invalid target {s!r} (choose from {valid})")
+
 def main() -> bool:
     argparser = argparse.ArgumentParser()
 
     argparser.add_argument(
-        "--os",
-        dest="os",
-        type=str,
-        choices=[
-            "windows", "macos", "linux"
-        ],
+        "-t", "--target",
+        dest="target",
+        type=parse_target,
+        choices=list(Target),
         default=None,
-        help="Set target os"
-    )
-
-    argparser.add_argument(
-        "--arch",
-        dest="arch",
-        type=str,
-        choices=[
-            "x86-64", "x86_64", "x86",
-            "arm64", "arm"
-        ],
-        default=None,
-        help="Set target arch"
+        help="Set target"
     )
 
     argparser.add_argument(
@@ -208,46 +200,9 @@ def main() -> bool:
     else:
         version = get_version()
 
-
-    os_uname = platform.system().lower()
-    if (os_uname == "windows"): host_os = OS.Windows
-    elif (os_uname == "darwin"): host_os = OS.macOS
-    elif (os_uname == "linux"): host_os = OS.Linux
-    else:
-        logger.error(f"Unknown host OS uname: {os_uname}")
-        return False
-
-    cpu_arch = platform.machine().lower()
-    if (cpu_arch in ["x86_64", "amd64"]): host_arch = ARCH.x86_64
-    elif (cpu_arch in ["arm64", "aarch64"]): host_arch = ARCH.arm64
-    else:
-        logger.error(f"Unknown host architecture: {cpu_arch}")
-        return False
-
-    match args.os:
-        case "windows": target_os = OS.Windows
-        case "macos": target_os = OS.macOS
-        case "linux": target_os = OS.Linux
-
-        case None | _:
-            if args.os is not None:
-                logger.error(f"Invalid OS: {args.os}")
-                return False
-
-            target_os = host_os
-
-    match args.arch:
-        case "x86-64" | "x86_64" | "x86":
-            target_arch = ARCH.x86_64
-        case "arm64" | "arm":
-            target_arch = ARCH.arm64
-
-        case None | _:
-            if args.arch is not None:
-                logger.error(f"Invalid arch: {args.arch}")
-                return False
-            
-            target_arch = host_arch
+    target: Target | None = args.target
+    if target is None:
+        target = Target.Host()
 
 
     project_dir = Path(".")
@@ -272,8 +227,7 @@ def main() -> bool:
 
     if args.debug:
         buildMode = BuildMode(
-            target_os=target_os,
-            target_arch=target_arch,
+            target=target,
             werror=True,
             lto=False,
             pic=False,
@@ -290,8 +244,7 @@ def main() -> bool:
         )
     else:
         buildMode = BuildMode(
-            target_os=target_os,
-            target_arch=target_arch,
+            target=target,
             werror=True,
             lto=True,
             pic=False,
@@ -307,8 +260,8 @@ def main() -> bool:
             project_root=str(project_dir.resolve())
         )
 
-    build_dir = general_build_dir / ("debug" if args.debug else "release") / str(target_os) / str(target_arch) # / optimization_str / portability_str / linking_str
-    _log_dir = general_log_dir / ("debug" if args.debug else "release") / str(target_os) / str(target_arch) # / optimization_str / portability_str / linking_str
+    build_dir = general_build_dir / target.pathName / ("debug" if args.debug else "release") # / optimization_str / portability_str / linking_str
+    _log_dir = general_log_dir / target.pathName / ("debug" if args.debug else "release") # / optimization_str / portability_str / linking_str
 
     buildCache = cacheModule.BuildCache(general_build_dir / "cache.json", logger)
     compileCommands = CompileCommands()
@@ -350,6 +303,23 @@ def main() -> bool:
 
         libcore = Build_Static_Library(logger, libcore_toolchain, buildMode, libs_dir / "core", libs_build_dir / "core", "core", True)
 
+        ## elf
+        libelf_toolchain = toolchain.Copy()
+        libelf_toolchain.Add_Include_Directory(include_dir)
+        libelf_toolchain.Add_Include_Directory(libs_dir / "elf")
+
+        libelf = Build_Static_Library(logger, libelf_toolchain, buildMode, libs_dir / "elf", libs_build_dir / "elf", "elf", True)
+
+        ## native
+        libnative_toolchain = toolchain.Copy()
+        libnative_toolchain.Add_Include_Directory(include_dir)
+        libnative_toolchain.Add_Include_Directory(libs_dir / "native")
+
+        libnative_build_mode = copy.deepcopy(buildMode)
+        libnative_build_mode.host = HOST.HOSTED
+
+        libnative = Build_Static_Library(logger, libnative_toolchain, libnative_build_mode, libs_dir / "native", libs_build_dir / "native", "native", True)
+
 
         # tools
         tools_build_dir = build_dir / "tools"
@@ -362,7 +332,7 @@ def main() -> bool:
         arasm_build_mode = copy.deepcopy(buildMode)
         arasm_build_mode.host = HOST.HOSTED
 
-        arasm = Build_Executable(logger, arasm_toolchain, arasm_build_mode, [libcore], tools_dir / "arasm", tools_build_dir / "arasm", "arasm")
+        arasm = Build_Executable(logger, arasm_toolchain, arasm_build_mode, [libnative, libelf, libcore], tools_dir / "arasm", tools_build_dir / "arasm", "arasm")
 
 
         # dist
@@ -405,7 +375,7 @@ def main() -> bool:
 
     if args.archive:
         archives_path.mkdir(parents=True, exist_ok=True)
-        _archive = archiveModule.archive(target_os, target_arch, dist_dir, archives_path / (args.archive_name or "arazu"))
+        _archive = archiveModule.archive(target, dist_dir, archives_path / (args.archive_name or "arazu"))
 
     compileCommands.write(compileCommandsPath)
     buildCache.save()
