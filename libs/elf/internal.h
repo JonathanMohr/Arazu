@@ -106,10 +106,8 @@ Elf64_Ssize     = Arazu_i64
 #define ELF_HEADER_SIZE_32 52
 
 /* ident */
-#define ELF_HEADER_IDENT_MAGIC_0 ((Arazu_u8)0x7F)
-#define ELF_HEADER_IDENT_MAGIC_1 ((Arazu_u8)'E')
-#define ELF_HEADER_IDENT_MAGIC_2 ((Arazu_u8)'L')
-#define ELF_HEADER_IDENT_MAGIC_3 ((Arazu_u8)'F')
+// always little endian 0x7F E L F
+#define ELF_HEADER_IDENT_MAGIC 0x464C457F
 
 #define ELF_HEADER_IDENT_CLASS_NONE ((Arazu_u8)0)
 #define ELF_HEADER_IDENT_CLASS_32   ((Arazu_u8)1)

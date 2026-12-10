@@ -1,5 +1,7 @@
 #include "elf.h"
 
+#include <arazu/bytes/bytes.h>
+
 Arazu_Result Arazu_ELF_WriteToFile(const Arazu_Object* object, Arazu_File_Device* file)
 {
     Arazu_Bool is64 = ARAZU_FALSE;
@@ -11,6 +13,9 @@ Arazu_Result Arazu_ELF_WriteToFile(const Arazu_Object* object, Arazu_File_Device
 
     Arazu_u8 headerBuffer[ELF_HEADER_SIZE];
     Arazu_u8* headerBufferPtr = headerBuffer;
+
+    Arazu_Write_Le_u32(headerBufferPtr, ELF_HEADER_IDENT_MAGIC);
+    headerBufferPtr += 4;
 
     // TODO
     (void)file;
