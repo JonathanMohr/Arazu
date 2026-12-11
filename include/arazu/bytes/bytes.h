@@ -32,60 +32,39 @@ ARAZU_INTERNAL_READ_FUNCTION(Le, u16)
 ARAZU_INTERNAL_READ_FUNCTION(Le, u32)
 ARAZU_INTERNAL_READ_FUNCTION(Le, u64)
 
-ARAZU_INTERNAL_WRITE_FUNCTION(Le, u8)
-ARAZU_INTERNAL_WRITE_FUNCTION(Le, u16)
-ARAZU_INTERNAL_WRITE_FUNCTION(Le, u32)
-ARAZU_INTERNAL_WRITE_FUNCTION(Le, u64)
-
 ARAZU_INTERNAL_READ_FUNCTION(Be, u8)
 ARAZU_INTERNAL_READ_FUNCTION(Be, u16)
 ARAZU_INTERNAL_READ_FUNCTION(Be, u32)
 ARAZU_INTERNAL_READ_FUNCTION(Be, u64)
+
+#define Arazu_Read_Endian_u8(littleEndian, val) \
+    ((littleEndian) ? Arazu_Read_Le_u8(val) : Arazu_Read_Be_u8(val))
+#define Arazu_Read_Endian_u16(littleEndian, val) \
+    ((littleEndian) ? Arazu_Read_Le_u16(val) : Arazu_Read_Be_u16(val))
+#define Arazu_Read_Endian_u32(littleEndian, val) \
+    ((littleEndian) ? Arazu_Read_Le_u32(val) : Arazu_Read_Be_u32(val))
+#define Arazu_Read_Endian_u64(littleEndian, val) \
+    ((littleEndian) ? Arazu_Read_Le_u64(val) : Arazu_Read_Be_u64(val))
+
+
+ARAZU_INTERNAL_WRITE_FUNCTION(Le, u8)
+ARAZU_INTERNAL_WRITE_FUNCTION(Le, u16)
+ARAZU_INTERNAL_WRITE_FUNCTION(Le, u32)
+ARAZU_INTERNAL_WRITE_FUNCTION(Le, u64)
 
 ARAZU_INTERNAL_WRITE_FUNCTION(Be, u8)
 ARAZU_INTERNAL_WRITE_FUNCTION(Be, u16)
 ARAZU_INTERNAL_WRITE_FUNCTION(Be, u32)
 ARAZU_INTERNAL_WRITE_FUNCTION(Be, u64)
 
-
-/*
-#define ARAZU_INTERNAL_BUFFER_READ_FUNCTION(endianness, type) \
-    static inline Arazu_##type Arazu_Read_Buffer_##endianness##_##type(const Arazu_u8** pointer) \
-    { \
-        Arazu_##type raw = Arazu_Read_##type(*pointer); \
-        *pointer += sizeof(Arazu_##type); \
-        return Arazu_Endian_Convert_##type##_##endianness(raw); \
-    }
-
-#define ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(endianness, type) \
-    static inline void Arazu_Write_Buffer_##endianness##_##type(Arazu_u8** pointer, Arazu_##type val) \
-    { \
-        Arazu_##type raw = Arazu_Endian_Convert_##type##_##endianness(val); \
-        Arazu_Write_##type(*pointer, raw); \
-        *pointer += sizeof(Arazu_##type); \
-    }
-
-
-ARAZU_INTERNAL_BUFFER_READ_FUNCTION(Le, u8)
-ARAZU_INTERNAL_BUFFER_READ_FUNCTION(Le, u16)
-ARAZU_INTERNAL_BUFFER_READ_FUNCTION(Le, u32)
-ARAZU_INTERNAL_BUFFER_READ_FUNCTION(Le, u64)
-
-ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(Le, u8)
-ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(Le, u16)
-ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(Le, u32)
-ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(Le, u64)
-
-ARAZU_INTERNAL_BUFFER_READ_FUNCTION(Be, u8)
-ARAZU_INTERNAL_BUFFER_READ_FUNCTION(Be, u16)
-ARAZU_INTERNAL_BUFFER_READ_FUNCTION(Be, u32)
-ARAZU_INTERNAL_BUFFER_READ_FUNCTION(Be, u64)
-
-ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(Be, u8)
-ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(Be, u16)
-ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(Be, u32)
-ARAZU_INTERNAL_BUFFER_WRITE_FUNCTION(Be, u64)
-*/
+#define Arazu_Write_Endian_u8(littleEndian, pointer, val) \
+    ((littleEndian) ? Arazu_Write_Le_u8(pointer, val) : Arazu_Write_Be_u8(pointer, val))
+#define Arazu_Write_Endian_u16(littleEndian, pointer, val) \
+    ((littleEndian) ? Arazu_Write_Le_u16(pointer, val) : Arazu_Write_Be_u16(pointer, val))
+#define Arazu_Write_Endian_u32(littleEndian, pointer, val) \
+    ((littleEndian) ? Arazu_Write_Le_u32(pointer, val) : Arazu_Write_Be_u32(pointer, val))
+#define Arazu_Write_Endian_u64(littleEndian, pointer, val) \
+    ((littleEndian) ? Arazu_Write_Le_u64(pointer, val) : Arazu_Write_Be_u64(pointer, val))
 
 
 #ifdef __cplusplus
