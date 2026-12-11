@@ -29,7 +29,7 @@ Arazu_Result Arazu_ELF_WriteToFile(const Arazu_Object* object, Arazu_File_Device
 
     // TODO
 
-    if (file->operations->write(file, headerBuffer, (Arazu_Size)headerBufferPtr - (Arazu_Size)headerBuffer) != (Arazu_Size)headerBufferPtr - (Arazu_Size)headerBuffer)
+    if (file->operations->write(file, headerBuffer, ELF_HEADER_SIZE) != ELF_HEADER_SIZE)
         return ARAZU_ERROR_INTERNAL;
 
     // TODO
