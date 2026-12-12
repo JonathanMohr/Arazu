@@ -84,6 +84,44 @@ typedef struct Arazu_Object_Interface
 } Arazu_Object_Interface;
 
 
+static inline Arazu_Object_Section* Arazu_Object_GetSection(Arazu_Object* object, Arazu_Size index)
+{
+    Arazu_u8* sections = object->sections;
+    return (Arazu_Object_Section*)(void*)sections + object->sectionSize * index;
+}
+
+static inline Arazu_Object_Symbol* Arazu_Object_GetSymbol(Arazu_Object* object, Arazu_Size index)
+{
+    Arazu_u8* symbols = object->symbols;
+    return (Arazu_Object_Symbol*)(void*)symbols + object->symbolSize * index;
+}
+
+static inline Arazu_Object_Relocation* Arazu_Object_GetRelocation(Arazu_Object* object, Arazu_Size index)
+{
+    Arazu_u8* relocations = object->relocations;
+    return (Arazu_Object_Relocation*)(void*)relocations + object->relocationSize * index;
+}
+
+
+static inline const Arazu_Object_Section* Arazu_Object_GetConstSection(const Arazu_Object* object, Arazu_Size index)
+{
+    const Arazu_u8* sections = (const Arazu_u8*)object->sections;
+    return (const Arazu_Object_Section*)(const void*)sections + object->sectionSize * index;
+}
+
+static inline const Arazu_Object_Symbol* Arazu_Object_GetConstSymbol(const Arazu_Object* object, Arazu_Size index)
+{
+    const Arazu_u8* symbols = (const Arazu_u8*)object->symbols;
+    return (const Arazu_Object_Symbol*)(const void*)symbols + object->symbolSize * index;
+}
+
+static inline const Arazu_Object_Relocation* Arazu_Object_GetConstRelocation(const Arazu_Object* object, Arazu_Size index)
+{
+    const Arazu_u8* relocations = (const Arazu_u8*)object->relocations;
+    return (const Arazu_Object_Relocation*)(const void*)relocations + object->relocationSize * index;
+}
+
+
 #ifdef __cplusplus
 }
 #endif
