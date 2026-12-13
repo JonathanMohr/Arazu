@@ -98,7 +98,31 @@ Elf64_Ssize     = Arazu_i64
             Arazu_u32 (32-bit) / Arazu_u64 (64-bit) addr;
             Arazu_u32 (32-bit) / Arazu_u64 (64-bit) info;
             Arazu_i32 (32-bit) / Arazu_i64 (64-bit) addend;
+
+    Symbol:
+        Sym32:
+            Arazu_u32 name;
+            Arazu_u32 value;
+            Arazu_u32 size;
+            Arazu_u8 info;
+            Arazu_u8 other;
+            Arazu_u16 sectionIndex;
+
+        Sym64:
+            Arazu_u32 name;
+            Arazu_u8 info;
+            Arazu_u8 other;
+            Arazu_u16 sectionIndex;
+            Arazu_u64 value;
+            Arazu_u64 size;
 */
+
+
+#define ELF_SECTION_INDEX_ABSOLUTE 0xFFF1
+#define ELF_SECTION_INDEX_COMMON 0xFFF2
+#define ELF_SECTION_INDEX_UNDEF 0x0000
+#define ELF_SECTION_INDEX_XINDEX 0xFFFF
+
 
 #define ELF_HEADER_SIZE 64
 
@@ -227,6 +251,28 @@ Elf64_Ssize     = Arazu_i64
         info: 0
 
 */
+
+
+#define ELF_SYMTAB_ENTRY_SIZE_32 16
+#define ELF_SYMTAB_ENTRY_SIZE_64 24
+#define ELF_SYMTAB_ENTRY_SIZE 24
+
+#define ELF_SYMBOL_TYPE_NONE 0
+#define ELF_SYMBOL_TYPE_OBJECT 1
+#define ELF_SYMBOL_TYPE_FUNCTION 2
+#define ELF_SYMBOL_TYPE_SECTION 3
+#define ELF_SYMBOL_TYPE_FILE 4
+#define ELF_SYMBOL_TYPE_COMMON 5
+#define ELF_SYMBOL_TYPE_TLS 6
+
+#define ELF_SYMBOL_BINDING_LOCAL 0
+#define ELF_SYMBOL_BINDING_GLOBAL 1
+#define ELF_SYMBOL_BINDING_WEAK 2
+
+#define ELF_SYMBOL_VISIBILITY_DEFAULT 0
+#define ELF_SYMBOL_VISIBILITY_INTERNAL 1
+#define ELF_SYMBOL_VISIBILITY_HIDDEN 2
+#define ELF_SYMBOL_VISIBILITY_PROTECTED 3
 
 
 #define ELF_RELOCATION_ENTRY_SIZE 24

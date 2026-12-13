@@ -1,6 +1,7 @@
 #ifndef ARAZU_CORE_OBJECT_SECTION_H
 #define ARAZU_CORE_OBJECT_SECTION_H
 
+#include "arazu/types.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -24,6 +25,8 @@ typedef Arazu_u16 Arazu_Object_Section_Type;
 typedef struct Arazu_Object_Section
 {
     Arazu_Object_Section_Flags flags;
+
+    Arazu_uValue alignment;
 
     Arazu_String name;
     
